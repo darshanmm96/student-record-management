@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>View Students | Student Record Management</title>
+  <script>
+    /* Apply the saved theme before the CSS loads, so there is no light flash. */
+    var savedTheme = localStorage.getItem("srms-theme");
+    if (savedTheme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+<div class="app-layout">
+
+  <!-- ===================== Sidebar ===================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">SR</div>
+      <div>
+        <div class="brand-name">Student Records</div>
+        <div class="brand-sub">Management System</div>
+      </div>
+    </div>
+
+    <div class="sidebar-label">Main menu</div>
+    <nav class="sidebar-nav">
+      <a class="nav-link" href="{{ url_for('dashboard') }}">
+        <span class="nav-icon">&#9681;</span> Dashboard
+      </a>
+      <a class="nav-link active" href="{{ url_for('students') }}">
+        <span class="nav-icon">&#9782;</span> View Students
+      </a>
+      <a class="nav-link" href="{{ url_for('add_student') }}">
+        <span class="nav-icon">&#10133;</span> Add Student
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      College Management Demo<br>Flask &amp; SQLite Project
+      <a class="logout-link" href="{{ url_for('logout') }}">
+        &#10174; Logout ({{ session.get('user', 'Admin') }})
+      </a>
+      <button class="theme-toggle" id="theme-toggle" type="button">
+        <span class="theme-icon" id="theme-icon">&#127769;</span>
+        <span class="theme-text" id="theme-text">Dark mode</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===================== Main content ===================== -->
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Student Records</h1>
+        <p class="page-subtitle">View, search, update and delete student information.</p>
+      </div>
+      <div class="topbar-right">
+        <a class="btn btn-secondary" id="download-csv" href="{{ url_for('export_students') }}">
+          &#11015; Download CSV
+        </a>
+        <button class="btn btn-secondary" id="print-records" type="button">
+          &#128424; Print Records
+        </button>
+        <a class="btn btn-primary" href="{{ url_for('add_student') }}">&#10133; Add Student</a>
+      </div>
+    </div>
+
+    <!-- Flash messages are turned into toasts by script.js -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'success' if category == 'success' else 'error' }} flash-toast"
+               data-type="{{ 'success' if category == 'success' else 'error' }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">All Students</h2>
+        <span class="muted-text">
+          {% if search %}
+            {{ students|length }} result(s) for "{{ search }}"
+          {% else %}
+            {{ students|length }} record(s) found
+          {% endif %}
+        </span>
+      </div>
+
+      <!-- Search form: GET sends ?q=... in the address bar -->
+      <form class="search-bar" method="get" action="{{ url_for('students') }}">
+        <input
+          class="form-control search-input"
+          type="text"
+          id="search-input"
+          name="q"
+          value="{{ search }}"
+          placeholder="Search by student name or register number..."
+          autocomplete="off"
+        >
+        <button class="btn btn-primary" type="submit">&#128269; Search</button>
+        <button
+          class="btn btn-secondary"
+          type="button"
+          id="clear-search"
+          data-url="{{ url_for('students') }}"
+        >Clear</button>
+      </form>
+
+      {% if students %}
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Register No.</th>
+                <th>Department</th>
+                <th>Year</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Gender</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in students %}
+                <tr>
+                  <td>
+                    <a class="student-link" href="{{ url_for('student_profile', student_id=row['id']) }}">
+                      {{ row['name'] }}
+                    </a>
+                  </td>
+                  <td class="mono">{{ row['register_number'] }}</td>
+                  <td><span class="badge badge-blue">{{ row['department'] }}</span></td>
+                  <td><span class="badge badge-gray">Year {{ row['year'] }}</span></td>
+                  <td>{{ row['email'] }}</td>
+                  <td class="mono">{{ row['phone'] }}</td>
+                  <td>
+                    {% if row['gender'] == 'Male' %}
+                      <span class="badge badge-green">{{ row['gender'] }}</span>
+                    {% elif row['gender'] == 'Female' %}
+                      <span class="badge badge-purple">{{ row['gender'] }}</span>
+                    {% else %}
+                      <span class="badge badge-gray">{{ row['gender'] }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="action-cell">
+                      <a class="btn btn-secondary btn-small" href="{{ url_for('student_profile', student_id=row['id']) }}">View</a>
+                      <a class="btn btn-secondary btn-small" href="{{ url_for('edit_student', student_id=row['id']) }}">Edit</a>
+                      <form
+                        class="delete-form"
+                        method="post"
+                        action="{{ url_for('delete_student', student_id=row['id']) }}"
+                        data-name="{{ row['name'] }}"
+                      >
+                        <button class="btn btn-danger btn-small" type="submit">Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">&#128269;</span>
+          {% if search %}
+            No students match "<strong>{{ search }}</strong>". Try another name or register number.
+          {% else %}
+            No student records yet. <a href="{{ url_for('add_student') }}">Add the first student</a>.
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </main>
+</div>
+
+<!-- Custom delete confirmation dialog (replaces the plain browser confirm box) -->
+<div class="modal-backdrop" id="delete-modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-icon">&#9888;</div>
+    <h3 id="delete-modal-title">Delete this student?</h3>
+    <p id="delete-modal-text">This record will be permanently removed.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="cancel-delete" type="button">Cancel</button>
+      <button class="btn btn-danger" id="confirm-delete" type="button">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

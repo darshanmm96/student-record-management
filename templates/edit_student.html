@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit Student | Student Record Management</title>
+  <script>
+    /* Apply the saved theme before the CSS loads, so there is no light flash. */
+    var savedTheme = localStorage.getItem("srms-theme");
+    if (savedTheme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+{% set values = form if form else student %}
+<div class="app-layout">
+
+  <!-- ===================== Sidebar ===================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">SR</div>
+      <div>
+        <div class="brand-name">Student Records</div>
+        <div class="brand-sub">Management System</div>
+      </div>
+    </div>
+
+    <div class="sidebar-label">Main menu</div>
+    <nav class="sidebar-nav">
+      <a class="nav-link" href="{{ url_for('dashboard') }}">
+        <span class="nav-icon">&#9681;</span> Dashboard
+      </a>
+      <a class="nav-link active" href="{{ url_for('students') }}">
+        <span class="nav-icon">&#9782;</span> View Students
+      </a>
+      <a class="nav-link" href="{{ url_for('add_student') }}">
+        <span class="nav-icon">&#10133;</span> Add Student
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      College Management Demo<br>Flask &amp; SQLite Project
+      <a class="logout-link" href="{{ url_for('logout') }}">
+        &#10174; Logout ({{ session.get('user', 'Admin') }})
+      </a>
+      <button class="theme-toggle" id="theme-toggle" type="button">
+        <span class="theme-icon" id="theme-icon">&#127769;</span>
+        <span class="theme-text" id="theme-text">Dark mode</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===================== Main content ===================== -->
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Edit Student</h1>
+        <p class="page-subtitle">
+          Update the details of <strong>{{ student['name'] }}</strong>
+          ({{ student['register_number'] }}).
+        </p>
+      </div>
+      <div class="topbar-right">
+        <a class="btn btn-secondary" href="{{ url_for('students') }}">&#8592; Back to Students</a>
+      </div>
+    </div>
+
+    <!-- Error messages from server-side validation -->
+    {% if errors %}
+      <div class="alert alert-error toast-source"
+           data-toast-message="Please correct the errors below.">
+        <div>
+          <strong>Please correct the following:</strong>
+          <ul>
+            {% for error in errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endif %}
+
+    <section class="card form-card">
+      <h2 class="card-title">Edit Student Information</h2>
+
+      <form class="student-form" method="post"
+            action="{{ url_for('edit_student', student_id=student['id']) }}">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="name">Student Name <span class="required-star">*</span></label>
+            <input class="form-control" type="text" id="name" name="name"
+                   value="{{ values['name'] }}" maxlength="100" required autofocus>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="register_number">Register Number <span class="required-star">*</span></label>
+            <input class="form-control" type="text" id="register_number" name="register_number"
+                   value="{{ values['register_number'] }}" maxlength="50" required>
+            <span class="form-hint">Must be unique for every student.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="department">Department <span class="required-star">*</span></label>
+            <select class="form-control" id="department" name="department" required>
+              <option value="">-- Select Department --</option>
+              {% for department in departments %}
+                <option value="{{ department }}"
+                        {% if values['department'] == department %}selected{% endif %}>
+                  {{ department }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="year">Year of Study <span class="required-star">*</span></label>
+            <select class="form-control" id="year" name="year" required>
+              <option value="">-- Select Year --</option>
+              {% for year_option in range(1, 6) %}
+                <option value="{{ year_option }}"
+                        {% if values['year']|string == year_option|string %}selected{% endif %}>
+                  Year {{ year_option }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="email">Email Address <span class="required-star">*</span></label>
+            <input class="form-control" type="email" id="email" name="email"
+                   value="{{ values['email'] }}" maxlength="150" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="phone">Phone Number <span class="required-star">*</span></label>
+            <input class="form-control" type="tel" id="phone" name="phone"
+                   value="{{ values['phone'] }}" pattern="[0-9]{7,15}" maxlength="15" required>
+            <span class="form-hint">Digits only, 7 to 15 characters.</span>
+          </div>
+
+          <div class="form-group full-width">
+            <label class="form-label" for="gender">Gender <span class="required-star">*</span></label>
+            <select class="form-control" id="gender" name="gender" required>
+              <option value="">-- Select Gender --</option>
+              {% for gender_option in genders %}
+                <option value="{{ gender_option }}"
+                        {% if values['gender'] == gender_option %}selected{% endif %}>
+                  {{ gender_option }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">&#128190; Save Changes</button>
+          <a class="btn btn-secondary" href="{{ url_for('students') }}">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </main>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

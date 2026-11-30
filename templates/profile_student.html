@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Profile | Student Record Management</title>
+  <script>
+    /* Apply the saved theme before the CSS loads, so there is no light flash. */
+    var savedTheme = localStorage.getItem("srms-theme");
+    if (savedTheme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+<div class="app-layout">
+
+  <!-- ===================== Sidebar ===================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">SR</div>
+      <div>
+        <div class="brand-name">Student Records</div>
+        <div class="brand-sub">Management System</div>
+      </div>
+    </div>
+
+    <div class="sidebar-label">Main menu</div>
+    <nav class="sidebar-nav">
+      <a class="nav-link" href="{{ url_for('dashboard') }}">
+        <span class="nav-icon">&#9681;</span> Dashboard
+      </a>
+      <a class="nav-link active" href="{{ url_for('students') }}">
+        <span class="nav-icon">&#9782;</span> View Students
+      </a>
+      <a class="nav-link" href="{{ url_for('add_student') }}">
+        <span class="nav-icon">&#10133;</span> Add Student
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      College Management Demo<br>Flask &amp; SQLite Project
+      <a class="logout-link" href="{{ url_for('logout') }}">
+        &#10174; Logout ({{ session.get('user', 'Admin') }})
+      </a>
+      <button class="theme-toggle" id="theme-toggle" type="button">
+        <span class="theme-icon" id="theme-icon">&#127769;</span>
+        <span class="theme-text" id="theme-text">Dark mode</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===================== Main content ===================== -->
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Student Profile</h1>
+        <p class="page-subtitle">Complete details of one student at a glance.</p>
+      </div>
+      <div class="topbar-right">
+        <a class="btn btn-secondary" href="{{ url_for('students') }}">&#8592; Back to Students</a>
+      </div>
+    </div>
+
+    <!-- Flash messages are turned into toasts by script.js -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'success' if category == 'success' else 'error' }} flash-toast"
+               data-type="{{ 'success' if category == 'success' else 'error' }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="card profile-card">
+      <div class="profile-header">
+        <div class="profile-avatar">{{ initials }}</div>
+        <div class="profile-identity">
+          <h2>{{ student['name'] }}</h2>
+          <p class="mono">{{ student['register_number'] }}</p>
+          <div class="profile-badges">
+            <span class="badge badge-blue">{{ student['department'] }}</span>
+            <span class="badge badge-gray">Year {{ student['year'] }}</span>
+            <span class="badge badge-green">{{ student['gender'] }}</span>
+          </div>
+        </div>
+        <a class="btn btn-primary" href="{{ url_for('edit_student', student_id=student['id']) }}">
+          &#9998; Edit Profile
+        </a>
+      </div>
+
+      <div class="profile-info-grid">
+        <div class="profile-field">
+          <span class="field-label">Full Name</span>
+          <span class="field-value">{{ student['name'] }}</span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Register Number</span>
+          <span class="field-value mono">{{ student['register_number'] }}</span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Department</span>
+          <span class="field-value">{{ student['department'] }}</span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Year of Study</span>
+          <span class="field-value">Year {{ student['year'] }}</span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Email Address</span>
+          <span class="field-value">
+            <a href="mailto:{{ student['email'] }}">{{ student['email'] }}</a>
+          </span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Phone Number</span>
+          <span class="field-value">
+            <a class="mono" href="tel:{{ student['phone'] }}">{{ student['phone'] }}</a>
+          </span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Gender</span>
+          <span class="field-value">{{ student['gender'] }}</span>
+        </div>
+        <div class="profile-field">
+          <span class="field-label">Record ID</span>
+          <span class="field-value mono">#{{ student['id'] }}</span>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
