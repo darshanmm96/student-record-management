@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit Marks - {{ student['name'] }} | Student Record Management</title>
+  <script>
+    /* Apply the saved theme before the CSS loads, so there is no light flash. */
+    var savedTheme = localStorage.getItem("srms-theme");
+    if (savedTheme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+{% set values = form if form else mark %}
+<div class="app-layout">
+  {% set active_page = 'marks' %}
+  {% include '_sidebar.html' %}
+
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Edit Subject Marks</h1>
+        <p class="page-subtitle">
+          {{ student['name'] }} &middot;
+          <span class="mono">{{ student['register_number'] }}</span>
+        </p>
+      </div>
+      <div class="topbar-right">
+        <a class="btn btn-secondary"
+           href="{{ url_for('student_marks', student_id=student['id']) }}">
+          &#8592; Back to Marks
+        </a>
+      </div>
+    </div>
+
+    {% if errors %}
+      <div class="alert alert-error toast-source"
+           data-toast-message="Please correct the errors below.">
+        <div>
+          <strong>Please correct the following:</strong>
+          <ul>
+            {% for error in errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endif %}
+
+    <section class="card form-card">
+      <h2 class="card-title">Edit Marks for {{ student['name'] }}</h2>
+
+      <form method="post"
+            action="{{ url_for('edit_mark', student_id=student['id'], mark_id=mark['id']) }}"
+            class="student-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="subject">Subject <span class="required-star">*</span></label>
+            <input class="form-control" type="text" id="subject" name="subject"
+                   value="{{ values['subject'] }}" list="subject-suggestions"
+                   maxlength="80" required autofocus>
+            <datalist id="subject-suggestions">
+              {% for subject in subjects %}
+                <option value="{{ subject }}"></option>
+              {% endfor %}
+            </datalist>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="internal_marks">
+              Internal Marks <span class="required-star">*</span>
+            </label>
+            <input class="form-control" type="number" id="internal_marks"
+                   name="internal_marks" value="{{ values['internal_marks'] }}"
+                   min="0" max="{{ internal_max }}" step="1" required>
+            <span class="form-hint">Out of {{ internal_max }}.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="external_marks">
+              External Marks <span class="required-star">*</span>
+            </label>
+            <input class="form-control" type="number" id="external_marks"
+                   name="external_marks" value="{{ values['external_marks'] }}"
+                   min="0" max="{{ external_max }}" step="1" required>
+            <span class="form-hint">Out of {{ external_max }}.</span>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">&#128190; Save Changes</button>
+          <a class="btn btn-secondary"
+             href="{{ url_for('student_marks', student_id=student['id']) }}">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </main>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

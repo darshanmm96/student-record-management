@@ -1,6 +1,6 @@
 # Student Record Management System
 
-A simple, beginner-friendly web project to manage student records using **Flask** and **SQLite**. It includes login, full CRUD operations, search, a student profile card, dashboard statistics, CSV export, print support, dark mode, and toast notifications.
+A simple, beginner-friendly web project to manage student records, subject marks, leave requests and on-duty approvals using **Flask** and **SQLite**. It includes login, full CRUD operations, search, profile cards, dashboard statistics, CSV export, print support, dark mode, and toast notifications.
 
 **GitHub repository:** https://github.com/darshanmm96/student-record-management
 
@@ -12,10 +12,15 @@ A simple, beginner-friendly web project to manage student records using **Flask*
 - **Dashboard** — total students and department-wise progress bars
 - **Add / View / Edit / Delete** student records
 - **Search** by student name or register number
-- **Profile card** with initials avatar and all student details
-- **Validation** for name, email, phone and year
+- **Profile card** with initials avatar, marks summary and request history
+- **Subject-wise marks** — internal out of 25, external out of 75, total out of 100
+- **Automatic total, percentage and grade** for every subject and overall
+- **Leave and On-Duty requests** — add, search, filter, approve or reject with a remark
+- **Dashboard request and marks cards** plus recent request list
+- **Validation** for students, marks and request dates
 - **Duplicate register number prevention** using SQLite `UNIQUE`
-- **CSV export** and **print records** button
+- **Duplicate subject prevention** for each student
+- **CSV export** for students, marks and requests, plus **print** buttons
 - **Dark mode** saved in the browser (`localStorage`)
 - **Toast notifications** and a delete confirmation modal
 - **Responsive** blue/white sidebar design
@@ -43,11 +48,17 @@ student-record-management/
 ├── requirements.txt        # Python dependency (Flask)
 ├── .gitignore              # Ignores __pycache__ and .pyc files
 ├── templates/
-│   ├── index.html          # Dashboard with statistics
+│   ├── _sidebar.html       # Shared sidebar menu used by every page
+│   ├── index.html          # Dashboard with statistics and recent requests
 │   ├── students.html       # Student table, search, export, print, delete modal
 │   ├── add_student.html    # Add student form
 │   ├── edit_student.html   # Edit student form
-│   ├── profile_student.html# Student profile card
+│   ├── profile_student.html# Student profile card, marks and requests
+│   ├── marks.html          # All students marks overview
+│   ├── student_marks.html  # Add and manage marks for one student
+│   ├── edit_mark.html      # Edit one subject mark
+│   ├── requests.html       # Leave / On-Duty list with approve and reject
+│   ├── add_request.html    # Add a leave or on-duty request
 │   └── login.html          # Login page
 └── static/
     ├── style.css           # All styling, dark theme, print styles
@@ -118,20 +129,31 @@ The database already contains four demo students:
 9. Click **Delete** — confirm in the modal and verify the row is removed.
 10. Click **Download CSV** — a `.csv` file downloads.
 11. Click **Print Records** — the browser print dialog opens.
-12. Click the **Dark mode** button — refresh the page to confirm the theme is saved.
-13. Click **Logout (admin)** — you return to the login page, and direct URLs redirect back to login.
+12. Click **Marks** — open any student and add subject marks. Try internal above 25, external above 75 or a duplicate subject to see validation.
+13. Check the automatic **total, percentage and grade** on the marks page and the student profile.
+14. Use **Download Marks CSV** on the marks overview page.
+15. Open **Leave Requests** or **On-Duty Requests** — click **Add** to create a request, then use search/status filters.
+16. Type an optional remark and click **Approve** or **Reject**. Try a request where the to date is earlier than the from date to see validation.
+17. Use **Download CSV** on a request page and check the status and remark columns.
+18. Click the **Dark mode** button — refresh the page to confirm the theme is saved.
+19. Click **Logout (admin)** — you return to the login page, and direct URLs redirect back to login.
 
 ---
 
 ## Database
 
-`database.db` is a SQLite file. The `students` table is created automatically by `init_db()` in `app.py` with these columns:
+`database.db` is a SQLite file. `init_db()` in `app.py` creates these tables automatically on first run:
 
 ```text
-id, name, register_number, department, year, email, phone, gender
+students: id, name, register_number, department, year, email, phone, gender
+marks: id, student_id, subject, internal_marks, external_marks
+requests: id, student_id, request_type, from_date, to_date, reason,
+          status, admin_remark, created_at
 ```
 
-`register_number` is `UNIQUE`, so two students cannot have the same number. All SQL queries use parameters (`?`) instead of string formatting, which protects against SQL injection.
+`register_number` is `UNIQUE`, so two students cannot have the same number. `marks` has `UNIQUE(student_id, subject)`, so the same subject cannot be entered twice for one student. Marks and requests use foreign keys with `ON DELETE CASCADE`, and deleting a student also removes their related rows explicitly.
+
+Grade scale: **A+ 90%+, A 80%+, B+ 70%+, B 60%+, C 50%+, D 40%+, F below 40%**. All SQL queries use parameters (`?`) instead of string formatting, which protects against SQL injection.
 
 ---
 
@@ -147,9 +169,11 @@ This is a **demo project**. The login credentials and `SECRET_KEY` are written d
 - **SQLite** stores student records in a single file, `database.db`.
 - `render_template()` connects Python data to HTML pages.
 - `flash()` messages are converted into toast notifications by `script.js`.
-- **Parameterized queries** and a `UNIQUE` register number keep the data safe and clean.
+- **Parameterized queries** and `UNIQUE` constraints keep the data safe and clean.
+- Marks totals and grades are calculated in Python from internal (25) and external (75) marks.
+- One `requests` table stores both Leave and On Duty, using `request_type` and `status`.
 - **localStorage** remembers the chosen theme without a database.
-- The delete form still uses **POST**; the modal is only a confirmation step.
+- Delete, approve and reject actions still use **POST**; the modal is only a confirmation step.
 
 ---
 

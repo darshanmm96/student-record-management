@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marks - {{ student['name'] }} | Student Record Management</title>
+  <script>
+    /* Apply the saved theme before the CSS loads, so there is no light flash. */
+    var savedTheme = localStorage.getItem("srms-theme");
+    if (savedTheme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+<div class="app-layout">
+  {% set active_page = 'marks' %}
+  {% include '_sidebar.html' %}
+
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Marks - {{ student['name'] }}</h1>
+        <p class="page-subtitle">
+          <span class="mono">{{ student['register_number'] }}</span>
+          &middot; {{ student['department'] }}
+          &middot; Year {{ student['year'] }}
+        </p>
+      </div>
+      <div class="topbar-right">
+        <a class="btn btn-secondary" href="{{ url_for('marks') }}">&#8592; All Marks</a>
+        <a class="btn btn-secondary" href="{{ url_for('student_profile', student_id=student['id']) }}">
+          View Profile
+        </a>
+        <button class="btn btn-secondary" id="print-records" type="button">&#128424; Print</button>
+      </div>
+    </div>
+
+    <!-- Flash messages are turned into toasts by script.js -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'success' if category == 'success' else 'error' }} flash-toast"
+               data-type="{{ 'success' if category == 'success' else 'error' }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Overall Result</h2>
+        <span class="muted-text">{{ summary.subject_count }} subject(s)</span>
+      </div>
+
+      <div class="marks-stat-grid">
+        <div class="marks-stat">
+          <span class="marks-stat-label">Subjects</span>
+          <span class="marks-stat-value">{{ summary.subject_count }}</span>
+        </div>
+        <div class="marks-stat">
+          <span class="marks-stat-label">Total</span>
+          <span class="marks-stat-value">{{ summary.total_obtained }} / {{ summary.total_max }}</span>
+        </div>
+        <div class="marks-stat">
+          <span class="marks-stat-label">Percentage</span>
+          <span class="marks-stat-value">{{ summary.percentage }}%</span>
+        </div>
+        <div class="marks-stat">
+          <span class="marks-stat-label">Grade</span>
+          <span class="marks-stat-value">{{ summary.grade }}</span>
+        </div>
+      </div>
+
+      {% if summary.subject_count %}
+        <div class="progress-track">
+          <div class="progress-fill" style="width: {{ summary.percentage }}%"></div>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Add a subject mark -->
+    <section class="card form-card">
+      <h2 class="card-title">Add Subject Marks</h2>
+      <p class="muted-text" style="margin-top:-10px">
+        Internal is out of {{ internal_max }}, external is out of {{ external_max }},
+        so one subject is out of {{ total_max }}.
+      </p>
+
+      {% if errors %}
+        <div class="alert alert-error toast-source"
+             data-toast-message="Please correct the errors below.">
+          <div>
+            <strong>Please correct the following:</strong>
+            <ul>
+              {% for error in errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('add_mark', student_id=student['id']) }}"
+            class="student-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="subject">Subject <span class="required-star">*</span></label>
+            <input class="form-control" type="text" id="subject" name="subject"
+                   value="{{ form.get('subject', '') }}" list="subject-suggestions"
+                   placeholder="e.g. Mathematics" maxlength="80" required>
+            <datalist id="subject-suggestions">
+              {% for subject in subjects %}
+                <option value="{{ subject }}"></option>
+              {% endfor %}
+            </datalist>
+            <span class="form-hint">A student can have only one mark entry per subject.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="internal_marks">
+              Internal Marks <span class="required-star">*</span>
+            </label>
+            <input class="form-control" type="number" id="internal_marks"
+                   name="internal_marks" value="{{ form.get('internal_marks', '') }}"
+                   min="0" max="{{ internal_max }}" step="1"
+                   placeholder="0 - {{ internal_max }}" required>
+            <span class="form-hint">Out of {{ internal_max }}.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="external_marks">
+              External Marks <span class="required-star">*</span>
+            </label>
+            <input class="form-control" type="number" id="external_marks"
+                   name="external_marks" value="{{ form.get('external_marks', '') }}"
+                   min="0" max="{{ external_max }}" step="1"
+                   placeholder="0 - {{ external_max }}" required>
+            <span class="form-hint">Out of {{ external_max }}.</span>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">&#128190; Save Marks</button>
+          <a class="btn btn-secondary" href="{{ url_for('student_marks', student_id=student['id']) }}">Reset</a>
+        </div>
+      </form>
+    </section>
+
+    <!-- Existing marks -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Subject-wise Marks</h2>
+        <span class="muted-text">
+          {% if marks %}{{ marks|length }} subject(s) recorded{% else %}No marks recorded{% endif %}
+        </span>
+      </div>
+
+      {% if marks %}
+        <div class="table-wrapper">
+          <table class="data-table marks-table">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Internal ({{ internal_max }})</th>
+                <th>External ({{ external_max }})</th>
+                <th>Total ({{ total_max }})</th>
+                <th>Percentage</th>
+                <th>Grade</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for mark in marks %}
+                <tr>
+                  <td class="student-name">{{ mark['subject'] }}</td>
+                  <td>{{ mark['internal_marks'] }}</td>
+                  <td>{{ mark['external_marks'] }}</td>
+                  <td><strong>{{ mark['total'] }}</strong></td>
+                  <td>{{ mark['percentage'] }}%</td>
+                  <td><span class="badge badge-blue">{{ mark['grade'] }}</span></td>
+                  <td>
+                    <div class="action-cell">
+                      <a class="btn btn-secondary btn-small"
+                         href="{{ url_for('edit_mark', student_id=student['id'], mark_id=mark['id']) }}">Edit</a>
+                      <form class="delete-form" method="post"
+                            action="{{ url_for('delete_mark', student_id=student['id'], mark_id=mark['id']) }}"
+                            data-kind="marks record" data-name="{{ mark['subject'] }}">
+                        <button class="btn btn-danger btn-small" type="submit">Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">&#128200;</span>
+          No marks yet. Use the form above to add the first subject mark.
+        </div>
+      {% endif %}
+    </section>
+  </main>
+</div>
+
+<!-- Custom delete confirmation dialog -->
+<div class="modal-backdrop" id="delete-modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-icon">&#9888;</div>
+    <h3 id="delete-modal-title">Delete this marks record?</h3>
+    <p id="delete-modal-text">This marks record will be permanently removed.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="cancel-delete" type="button">Cancel</button>
+      <button class="btn btn-danger" id="confirm-delete" type="button">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

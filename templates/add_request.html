@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add {{ request_type }} Request | Student Record Management</title>
+  <script>
+    /* Apply the saved theme before the CSS loads, so there is no light flash. */
+    var savedTheme = localStorage.getItem("srms-theme");
+    if (savedTheme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set active_page = 'leave' if request_type == 'Leave' else 'on_duty' %}
+{% set list_endpoint = 'leave_requests' if request_type == 'Leave' else 'on_duty_requests' %}
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+<div class="app-layout">
+  {% include '_sidebar.html' %}
+
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Add {{ request_type }} Request</h1>
+        <p class="page-subtitle">
+          Select a student, choose the dates and give a short reason.
+        </p>
+      </div>
+      <div class="topbar-right">
+        <a class="btn btn-secondary" href="{{ url_for(list_endpoint) }}">
+          &#8592; Back to {{ request_type }} Requests
+        </a>
+      </div>
+    </div>
+
+    {% if errors %}
+      <div class="alert alert-error toast-source"
+           data-toast-message="Please correct the errors below.">
+        <div>
+          <strong>Please correct the following:</strong>
+          <ul>
+            {% for error in errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if not students %}
+      <div class="alert alert-error">
+        No students found. <a href="{{ url_for('add_student') }}">Add a student first</a>,
+        then come back to create a request.
+      </div>
+    {% else %}
+      <section class="card form-card">
+        <h2 class="card-title">Request Details</h2>
+
+        <form method="post" action="{{ url_for('add_request') }}" class="student-form">
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label class="form-label" for="student_id">
+                Student <span class="required-star">*</span>
+              </label>
+              <select class="form-control" id="student_id" name="student_id" required>
+                <option value="">-- Select Student --</option>
+                {% for student in students %}
+                  <option value="{{ student['id'] }}"
+                          {% if form.get('student_id')|string == student['id']|string %}selected{% endif %}>
+                    {{ student['name'] }} ({{ student['register_number'] }}) - {{ student['department'] }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="request_type">
+                Request Type <span class="required-star">*</span>
+              </label>
+              <select class="form-control" id="request_type" name="request_type" required>
+                {% for kind in request_types %}
+                  <option value="{{ kind }}"
+                          {% if (form.get('request_type') or request_type) == kind %}selected{% endif %}>
+                    {{ kind }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="from_date">
+                From Date <span class="required-star">*</span>
+              </label>
+              <input class="form-control" type="date" id="from_date" name="from_date"
+                     value="{{ form.get('from_date', '') }}" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="to_date">
+                To Date <span class="required-star">*</span>
+              </label>
+              <input class="form-control" type="date" id="to_date" name="to_date"
+                     value="{{ form.get('to_date', '') }}" required>
+              <span class="form-hint">The to date cannot be earlier than the from date.</span>
+            </div>
+
+            <div class="form-group full-width">
+              <label class="form-label" for="reason">
+                Reason <span class="required-star">*</span>
+              </label>
+              <textarea class="form-control" id="reason" name="reason" rows="4"
+                        maxlength="500" placeholder="Explain why the student needs this leave or on-duty approval."
+                        required>{{ form.get('reason', '') }}</textarea>
+              <span class="form-hint">Maximum 500 characters.</span>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">&#128190; Save Request</button>
+            <a class="btn btn-secondary" href="{{ url_for(list_endpoint) }}">Cancel</a>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+  </main>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

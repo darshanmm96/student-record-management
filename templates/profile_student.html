@@ -19,39 +19,8 @@
 <div class="app-layout">
 
   <!-- ===================== Sidebar ===================== -->
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-logo">SR</div>
-      <div>
-        <div class="brand-name">Student Records</div>
-        <div class="brand-sub">Management System</div>
-      </div>
-    </div>
-
-    <div class="sidebar-label">Main menu</div>
-    <nav class="sidebar-nav">
-      <a class="nav-link" href="{{ url_for('dashboard') }}">
-        <span class="nav-icon">&#9681;</span> Dashboard
-      </a>
-      <a class="nav-link active" href="{{ url_for('students') }}">
-        <span class="nav-icon">&#9782;</span> View Students
-      </a>
-      <a class="nav-link" href="{{ url_for('add_student') }}">
-        <span class="nav-icon">&#10133;</span> Add Student
-      </a>
-    </nav>
-
-    <div class="sidebar-footer">
-      College Management Demo<br>Flask &amp; SQLite Project
-      <a class="logout-link" href="{{ url_for('logout') }}">
-        &#10174; Logout ({{ session.get('user', 'Admin') }})
-      </a>
-      <button class="theme-toggle" id="theme-toggle" type="button">
-        <span class="theme-icon" id="theme-icon">&#127769;</span>
-        <span class="theme-text" id="theme-text">Dark mode</span>
-      </button>
-    </div>
-  </aside>
+  {% set active_page = 'students' %}
+  {% include '_sidebar.html' %}
 
   <!-- ===================== Main content ===================== -->
   <main class="main-content">
@@ -132,6 +101,136 @@
           <span class="field-value mono">#{{ student['id'] }}</span>
         </div>
       </div>
+    </section>
+
+    <!-- Marks summary -->
+    <section class="card profile-marks-card">
+      <div class="card-header">
+        <h2 class="card-title">Academic Marks</h2>
+        <div class="topbar-right">
+          <a class="btn btn-secondary btn-small"
+             href="{{ url_for('student_marks', student_id=student['id']) }}">Manage Marks</a>
+          <a class="btn btn-primary btn-small"
+             href="{{ url_for('student_marks', student_id=student['id']) }}">&#10133; Add Marks</a>
+        </div>
+      </div>
+
+      {% if summary.subject_count %}
+        <div class="marks-stat-grid">
+          <div class="marks-stat">
+            <span class="marks-stat-label">Subjects</span>
+            <span class="marks-stat-value">{{ summary.subject_count }}</span>
+          </div>
+          <div class="marks-stat">
+            <span class="marks-stat-label">Total</span>
+            <span class="marks-stat-value">{{ summary.total_obtained }} / {{ summary.total_max }}</span>
+          </div>
+          <div class="marks-stat">
+            <span class="marks-stat-label">Percentage</span>
+            <span class="marks-stat-value">{{ summary.percentage }}%</span>
+          </div>
+          <div class="marks-stat">
+            <span class="marks-stat-label">Grade</span>
+            <span class="marks-stat-value">{{ summary.grade }}</span>
+          </div>
+        </div>
+
+        <div class="progress-track" style="margin-bottom:18px">
+          <div class="progress-fill" style="width: {{ summary.percentage }}%"></div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table marks-table">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Internal</th>
+                <th>External</th>
+                <th>Total</th>
+                <th>Percentage</th>
+                <th>Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for mark in marks %}
+                <tr>
+                  <td class="student-name">{{ mark['subject'] }}</td>
+                  <td>{{ mark['internal_marks'] }}</td>
+                  <td>{{ mark['external_marks'] }}</td>
+                  <td><strong>{{ mark['total'] }}</strong> / 100</td>
+                  <td>{{ mark['percentage'] }}%</td>
+                  <td><span class="badge badge-blue">{{ mark['grade'] }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">&#128200;</span>
+          No marks added yet.
+          <a href="{{ url_for('student_marks', student_id=student['id']) }}">Add the first subject mark</a>.
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Leave and on-duty requests -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Leave &amp; On-Duty Requests</h2>
+        <div class="topbar-right">
+          <a class="btn btn-secondary btn-small"
+             href="{{ url_for('add_request', type='Leave') }}">&#10133; Leave</a>
+          <a class="btn btn-secondary btn-small"
+             href="{{ url_for('add_request', type='On Duty') }}">&#10133; On Duty</a>
+        </div>
+      </div>
+
+      {% if requests %}
+        <div class="table-wrapper">
+          <table class="data-table request-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Admin Remark</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in requests %}
+                <tr>
+                  <td>
+                    <span class="badge {{ 'badge-purple' if item['request_type'] == 'On Duty' else 'badge-blue' }}">
+                      {{ item['request_type'] }}
+                    </span>
+                  </td>
+                  <td class="mono">{{ item['from_date'] }}</td>
+                  <td class="mono">{{ item['to_date'] }}</td>
+                  <td class="reason-cell">{{ item['reason'] }}</td>
+                  <td>
+                    {% if item['status'] == 'Approved' %}
+                      <span class="badge badge-approved">Approved</span>
+                    {% elif item['status'] == 'Rejected' %}
+                      <span class="badge badge-rejected">Rejected</span>
+                    {% else %}
+                      <span class="badge badge-pending">Pending</span>
+                    {% endif %}
+                  </td>
+                  <td class="reason-cell">{{ item['admin_remark'] or '-' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">&#128197;</span>
+          No leave or on-duty requests for this student yet.
+        </div>
+      {% endif %}
     </section>
   </main>
 </div>

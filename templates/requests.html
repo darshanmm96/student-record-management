@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ request_type }} Requests | Student Record Management</title>
+  <script>
+    /* Apply the saved theme before the CSS loads, so there is no light flash. */
+    var savedTheme = localStorage.getItem("srms-theme");
+    if (savedTheme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set active_page = 'leave' if request_type == 'Leave' else 'on_duty' %}
+{% set list_endpoint = 'leave_requests' if request_type == 'Leave' else 'on_duty_requests' %}
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+<div class="app-layout">
+  {% include '_sidebar.html' %}
+
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">{{ request_type }} Requests</h1>
+        <p class="page-subtitle">
+          Add a request, then approve or reject it with an optional remark.
+        </p>
+      </div>
+      <div class="topbar-right">
+        <a class="btn btn-primary" href="{{ url_for('add_request', type=request_type) }}">
+          &#10133; Add {{ request_type }} Request
+        </a>
+        <a class="btn btn-secondary" id="download-csv"
+           href="{{ url_for('export_requests', type=request_type) }}">
+          &#11015; Download CSV
+        </a>
+        <button class="btn btn-secondary" id="print-records" type="button">
+          &#128424; Print
+        </button>
+      </div>
+    </div>
+
+    <!-- Flash messages are turned into toasts by script.js -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'success' if category == 'success' else 'error' }} flash-toast"
+               data-type="{{ 'success' if category == 'success' else 'error' }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="summary-grid summary-grid-3">
+      <div class="summary-card">
+        <div class="summary-icon">&#9203;</div>
+        <div>
+          <div class="summary-label">Pending</div>
+          <div class="summary-value">{{ counts['Pending'] }}</div>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-icon">&#9989;</div>
+        <div>
+          <div class="summary-label">Approved</div>
+          <div class="summary-value">{{ counts['Approved'] }}</div>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-icon">&#10060;</div>
+        <div>
+          <div class="summary-label">Rejected</div>
+          <div class="summary-value">{{ counts['Rejected'] }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">{{ request_type }} Request List</h2>
+        <span class="muted-text">{{ requests|length }} record(s) shown</span>
+      </div>
+
+      <form class="search-bar" method="get" action="{{ url_for(list_endpoint) }}">
+        <input
+          class="form-control search-input"
+          type="text"
+          name="q"
+          value="{{ search }}"
+          placeholder="Search student name or register number..."
+          autocomplete="off"
+        >
+        <select class="form-control" name="status" style="max-width:190px">
+          <option value="">All statuses</option>
+          {% for option in statuses %}
+            <option value="{{ option }}" {% if status_filter == option %}selected{% endif %}>
+              {{ option }}
+            </option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-primary" type="submit">Filter</button>
+        <a class="btn btn-secondary" href="{{ url_for(list_endpoint) }}">Clear</a>
+      </form>
+
+      {% if requests %}
+        <div class="table-wrapper">
+          <table class="data-table request-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Register No.</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Admin Remark</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in requests %}
+                <tr>
+                  <td>
+                    <a class="student-link"
+                       href="{{ url_for('student_profile', student_id=item['student_id']) }}">
+                      {{ item['student_name'] }}
+                    </a>
+                    <br><span class="muted-text">{{ item['department'] }}</span>
+                  </td>
+                  <td class="mono">{{ item['register_number'] }}</td>
+                  <td class="mono">{{ item['from_date'] }}</td>
+                  <td class="mono">{{ item['to_date'] }}</td>
+                  <td class="reason-cell">{{ item['reason'] }}</td>
+                  <td>
+                    {% if item['status'] == 'Approved' %}
+                      <span class="badge badge-approved">Approved</span>
+                    {% elif item['status'] == 'Rejected' %}
+                      <span class="badge badge-rejected">Rejected</span>
+                    {% else %}
+                      <span class="badge badge-pending">Pending</span>
+                    {% endif %}
+                  </td>
+                  <td class="reason-cell">{{ item['admin_remark'] or '-' }}</td>
+                  <td>
+                    <div class="action-cell request-action-cell">
+                      {% if item['status'] == 'Pending' %}
+                        <form class="request-actions" method="post"
+                              action="{{ url_for('approve_request', request_id=item['id']) }}">
+                          <input class="form-control form-control-sm" type="text"
+                                 name="admin_remark" placeholder="Remark (optional)"
+                                 maxlength="300">
+                          <button class="btn btn-success btn-small" type="submit">Approve</button>
+                          <button class="btn btn-danger btn-small" type="submit"
+                                  formaction="{{ url_for('reject_request', request_id=item['id']) }}">
+                            Reject
+                          </button>
+                        </form>
+                      {% endif %}
+                      <form class="delete-form" method="post"
+                            action="{{ url_for('delete_request', request_id=item['id']) }}"
+                            data-kind="request"
+                            data-name="{{ item['request_type'] }} request for {{ item['student_name'] }}">
+                        <button class="btn btn-danger btn-small" type="submit">Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">&#128197;</span>
+          {% if search or status_filter %}
+            No requests match the selected search or status.
+          {% else %}
+            No {{ request_type|lower }} requests yet.
+            <a href="{{ url_for('add_request', type=request_type) }}">Add the first request</a>.
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </main>
+</div>
+
+<!-- Custom delete confirmation dialog -->
+<div class="modal-backdrop" id="delete-modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-icon">&#9888;</div>
+    <h3 id="delete-modal-title">Delete this request?</h3>
+    <p id="delete-modal-text">This request will be permanently removed.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="cancel-delete" type="button">Cancel</button>
+      <button class="btn btn-danger" id="confirm-delete" type="button">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

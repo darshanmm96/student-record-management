@@ -1,0 +1,52 @@
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">SR</div>
+    <div>
+      <div class="brand-name">Student Records</div>
+      <div class="brand-sub">Management System</div>
+    </div>
+  </div>
+
+  <div class="sidebar-label">Main menu</div>
+  <nav class="sidebar-nav">
+    <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}"
+       href="{{ url_for('dashboard') }}">
+      <span class="nav-icon">&#9681;</span> Dashboard
+    </a>
+    <a class="nav-link {% if active_page == 'students' %}active{% endif %}"
+       href="{{ url_for('students') }}">
+      <span class="nav-icon">&#9782;</span> View Students
+    </a>
+    <a class="nav-link {% if active_page == 'add_student' %}active{% endif %}"
+       href="{{ url_for('add_student') }}">
+      <span class="nav-icon">&#10133;</span> Add Student
+    </a>
+  </nav>
+
+  <div class="sidebar-label">Academics &amp; approvals</div>
+  <nav class="sidebar-nav">
+    <a class="nav-link {% if active_page == 'marks' %}active{% endif %}"
+       href="{{ url_for('marks') }}">
+      <span class="nav-icon">&#128200;</span> Marks
+    </a>
+    <a class="nav-link {% if active_page == 'leave' %}active{% endif %}"
+       href="{{ url_for('leave_requests') }}">
+      <span class="nav-icon">&#128197;</span> Leave Requests
+    </a>
+    <a class="nav-link {% if active_page == 'on_duty' %}active{% endif %}"
+       href="{{ url_for('on_duty_requests') }}">
+      <span class="nav-icon">&#128737;</span> On-Duty Requests
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    College Management Demo<br>Flask &amp; SQLite Project
+    <a class="logout-link" href="{{ url_for('logout') }}">
+      &#10174; Logout ({{ session.get('user', 'Admin') }})
+    </a>
+    <button class="theme-toggle" id="theme-toggle" type="button">
+      <span class="theme-icon" id="theme-icon">&#127769;</span>
+      <span class="theme-text" id="theme-text">Dark mode</span>
+    </button>
+  </div>
+</aside>

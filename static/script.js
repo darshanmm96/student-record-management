@@ -116,15 +116,18 @@ document.addEventListener("DOMContentLoaded", function () {
   var modal = document.getElementById("delete-modal");
   var confirmButton = document.getElementById("confirm-delete");
   var cancelButton = document.getElementById("cancel-delete");
+  var modalTitle = document.getElementById("delete-modal-title");
   var modalText = document.getElementById("delete-modal-text");
   var pendingForm = null;
 
   document.querySelectorAll("form.delete-form").forEach(function (form) {
     form.addEventListener("submit", function (event) {
+      var kind = form.getAttribute("data-kind") || "student";
+      var itemName = form.getAttribute("data-name") || "this " + kind;
+
       /* Fallback: if the modal is missing, keep the old confirm box. */
       if (!modal || !confirmButton || !cancelButton) {
-        var name = form.getAttribute("data-name") || "this student";
-        if (!window.confirm("Are you sure you want to delete " + name + "?")) {
+        if (!window.confirm("Are you sure you want to delete " + itemName + "?")) {
           event.preventDefault();
         }
         return;
@@ -132,9 +135,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
       event.preventDefault();
       pendingForm = form;
-      var studentName = form.getAttribute("data-name") || "this student";
+
+      if (modalTitle) {
+        modalTitle.textContent = "Delete this " + kind + "?";
+      }
       modalText.textContent =
-        'Are you sure you want to delete "' + studentName + '"? This cannot be undone.';
+        'Are you sure you want to delete "' + itemName + '"? This cannot be undone.';
       modal.hidden = false;
       confirmButton.focus();
     });

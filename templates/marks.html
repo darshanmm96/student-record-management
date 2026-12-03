@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marks | Student Record Management</title>
+  <script>
+    /* Apply the saved theme before the CSS loads, so there is no light flash. */
+    var savedTheme = localStorage.getItem("srms-theme");
+    if (savedTheme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+<div class="app-layout">
+  {% set active_page = 'marks' %}
+  {% include '_sidebar.html' %}
+
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Marks &amp; Results</h1>
+        <p class="page-subtitle">Open a student to add subject marks and see the overall result.</p>
+      </div>
+      <div class="topbar-right">
+        <a class="btn btn-secondary" id="download-csv" href="{{ url_for('export_marks') }}">
+          &#11015; Download Marks CSV
+        </a>
+        <button class="btn btn-secondary" id="print-records" type="button">
+          &#128424; Print
+        </button>
+      </div>
+    </div>
+
+    <!-- Flash messages are turned into toasts by script.js -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'success' if category == 'success' else 'error' }} flash-toast"
+               data-type="{{ 'success' if category == 'success' else 'error' }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="summary-grid summary-grid-3">
+      <div class="summary-card">
+        <div class="summary-icon">&#128203;</div>
+        <div>
+          <div class="summary-label">Marks Entries</div>
+          <div class="summary-value">{{ total_entries }}</div>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-icon">&#127891;</div>
+        <div>
+          <div class="summary-label">Students With Marks</div>
+          <div class="summary-value">{{ total_students }}</div>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-icon">&#128200;</div>
+        <div>
+          <div class="summary-label">Average Subject Mark</div>
+          <div class="summary-value">{{ average_marks }}<span class="summary-unit"> / 100</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Student Marks Overview</h2>
+        <span class="muted-text">
+          Internal {{ internal_max }} + External {{ external_max }} = {{ total_max }} per subject
+        </span>
+      </div>
+
+      <form class="search-bar" method="get" action="{{ url_for('marks') }}">
+        <input
+          class="form-control search-input"
+          type="text"
+          name="q"
+          value="{{ search }}"
+          placeholder="Search by student name or register number..."
+          autocomplete="off"
+        >
+        <button class="btn btn-primary" type="submit">&#128269; Search</button>
+        <a class="btn btn-secondary" href="{{ url_for('marks') }}">Clear</a>
+      </form>
+
+      {% if students %}
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Register No.</th>
+                <th>Department</th>
+                <th>Year</th>
+                <th>Subjects</th>
+                <th>Total</th>
+                <th>Percentage</th>
+                <th>Grade</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for student in students %}
+                <tr>
+                  <td>
+                    <a class="student-link"
+                       href="{{ url_for('student_profile', student_id=student['id']) }}">
+                      {{ student['name'] }}
+                    </a>
+                  </td>
+                  <td class="mono">{{ student['register_number'] }}</td>
+                  <td><span class="badge badge-blue">{{ student['department'] }}</span></td>
+                  <td><span class="badge badge-gray">Year {{ student['year'] }}</span></td>
+                  <td>
+                    {% if student['subject_count'] %}
+                      {{ student['subject_count'] }}
+                    {% else %}
+                      <span class="badge badge-gray">No marks</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if student['subject_count'] %}
+                      <strong>{{ student['total_obtained'] }}</strong> / {{ student['subject_count'] * total_max }}
+                    {% else %}
+                      -
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if student['subject_count'] %}
+                      <div class="inline-progress">
+                        <span>{{ student['percentage'] }}%</span>
+                        <div class="progress-track">
+                          <div class="progress-fill" style="width: {{ student['percentage'] }}%"></div>
+                        </div>
+                      </div>
+                    {% else %}
+                      -
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if student['subject_count'] %}
+                      <span class="badge badge-blue">{{ student['grade'] }}</span>
+                    {% else %}
+                      -
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a class="btn btn-secondary btn-small"
+                       href="{{ url_for('student_marks', student_id=student['id']) }}">
+                      Manage Marks
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">&#128269;</span>
+          {% if search %}
+            No students match "<strong>{{ search }}</strong>". Try another name or register number.
+          {% else %}
+            No student records yet. <a href="{{ url_for('add_student') }}">Add a student first</a>.
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </main>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

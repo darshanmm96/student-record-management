@@ -19,39 +19,8 @@
 <div class="app-layout">
 
   <!-- ===================== Sidebar ===================== -->
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-logo">SR</div>
-      <div>
-        <div class="brand-name">Student Records</div>
-        <div class="brand-sub">Management System</div>
-      </div>
-    </div>
-
-    <div class="sidebar-label">Main menu</div>
-    <nav class="sidebar-nav">
-      <a class="nav-link active" href="{{ url_for('dashboard') }}">
-        <span class="nav-icon">&#9681;</span> Dashboard
-      </a>
-      <a class="nav-link" href="{{ url_for('students') }}">
-        <span class="nav-icon">&#9782;</span> View Students
-      </a>
-      <a class="nav-link" href="{{ url_for('add_student') }}">
-        <span class="nav-icon">&#10133;</span> Add Student
-      </a>
-    </nav>
-
-    <div class="sidebar-footer">
-      College Management Demo<br>Flask &amp; SQLite Project
-      <a class="logout-link" href="{{ url_for('logout') }}">
-        &#10174; Logout ({{ session.get('user', 'Admin') }})
-      </a>
-      <button class="theme-toggle" id="theme-toggle" type="button">
-        <span class="theme-icon" id="theme-icon">&#127769;</span>
-        <span class="theme-text" id="theme-text">Dark mode</span>
-      </button>
-    </div>
-  </aside>
+  {% set active_page = 'dashboard' %}
+  {% include '_sidebar.html' %}
 
   <!-- ===================== Main content ===================== -->
   <main class="main-content">
@@ -119,6 +88,38 @@
       </div>
     </section>
 
+    <!-- Academic and approval summary cards -->
+    <section class="summary-grid">
+      <div class="summary-card">
+        <div class="summary-icon">&#9203;</div>
+        <div>
+          <div class="summary-label">Pending Requests</div>
+          <div class="summary-value">{{ pending_requests }}</div>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-icon">&#9989;</div>
+        <div>
+          <div class="summary-label">Approved Requests</div>
+          <div class="summary-value">{{ approved_requests }}</div>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-icon">&#128200;</div>
+        <div>
+          <div class="summary-label">Marks Entries</div>
+          <div class="summary-value">{{ marks_entries }}</div>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-icon">&#127891;</div>
+        <div>
+          <div class="summary-label">Students With Marks</div>
+          <div class="summary-value">{{ students_with_marks }}</div>
+        </div>
+      </div>
+    </section>
+
     <!-- Department statistics with simple progress bars -->
     <section class="card department-stats">
       <div class="card-header">
@@ -178,6 +179,64 @@
         <div class="empty-state">
           <span class="empty-icon">&#128196;</span>
           No students yet. Click <strong>Add New Student</strong> to create the first record.
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Recent leave / on-duty requests -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Recent Leave / On-Duty Requests</h2>
+        <div class="topbar-right">
+          <a class="btn btn-secondary btn-small" href="{{ url_for('leave_requests') }}">Leave</a>
+          <a class="btn btn-secondary btn-small" href="{{ url_for('on_duty_requests') }}">On-Duty</a>
+        </div>
+      </div>
+
+      {% if recent_requests %}
+        <div class="table-wrapper">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Type</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in recent_requests %}
+                <tr>
+                  <td>
+                    <span class="student-name">{{ item['student_name'] }}</span><br>
+                    <span class="mono">{{ item['register_number'] }}</span>
+                  </td>
+                  <td>
+                    <span class="badge {{ 'badge-purple' if item['request_type'] == 'On Duty' else 'badge-blue' }}">
+                      {{ item['request_type'] }}
+                    </span>
+                  </td>
+                  <td class="mono">{{ item['from_date'] }}</td>
+                  <td class="mono">{{ item['to_date'] }}</td>
+                  <td>
+                    {% if item['status'] == 'Approved' %}
+                      <span class="badge badge-approved">Approved</span>
+                    {% elif item['status'] == 'Rejected' %}
+                      <span class="badge badge-rejected">Rejected</span>
+                    {% else %}
+                      <span class="badge badge-pending">Pending</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">&#128197;</span>
+          No leave or on-duty requests yet. Use the <strong>Leave Requests</strong> or <strong>On-Duty Requests</strong> menu to add one.
         </div>
       {% endif %}
     </section>

@@ -926,6 +926,144 @@ select.form-control {
   font-size: 13px;
 }
 
+/* ---------- Marks ---------- */
+.summary-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.summary-unit {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.marks-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.marks-stat {
+  background: var(--page-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.marks-stat-label {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.marks-stat-value {
+  display: block;
+  margin-top: 4px;
+  color: var(--blue-deep);
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.profile-marks-card {
+  margin-top: 24px;
+}
+
+.profile-marks-card + .card {
+  margin-top: 24px;
+}
+
+.marks-table {
+  min-width: 760px;
+}
+
+.inline-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 130px;
+}
+
+.inline-progress .progress-track {
+  flex: 1;
+  min-width: 70px;
+}
+
+/* ---------- Leave / On-Duty requests ---------- */
+.badge-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-approved {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.badge-rejected {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.btn-success {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.btn-success:hover {
+  background: #bbf7d0;
+  color: #166534;
+}
+
+.compact-table {
+  min-width: 680px;
+}
+
+.request-table {
+  min-width: 980px;
+}
+
+.reason-cell {
+  max-width: 260px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.request-action-cell {
+  align-items: flex-start;
+  flex-direction: column;
+  white-space: normal;
+}
+
+.request-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.request-actions .form-control-sm {
+  min-width: 160px;
+}
+
+.form-control-sm {
+  padding: 6px 9px;
+  font-size: 13px;
+}
+
+[data-theme="dark"] .badge-pending {
+  background: #78350f;
+  color: #fde68a;
+}
+
+[data-theme="dark"] .btn-success:hover {
+  background: #166534;
+  color: #dcfce7;
+}
+
 /* ---------- Dark theme fine-tuning ---------- */
 [data-theme="dark"] .user-avatar {
   background: #1e3a8a;
@@ -1139,6 +1277,15 @@ select.form-control {
   .form-grid,
   .profile-info-grid {
     grid-template-columns: 1fr;
+  }
+
+  .marks-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card-header {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .welcome-banner {
