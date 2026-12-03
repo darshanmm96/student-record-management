@@ -219,4 +219,35 @@ document.addEventListener("DOMContentLoaded", function () {
       window.print();
     });
   }
+
+  /* ----------------------------------------------------------------
+     7) AUTOMATIC LOGOUT AFTER INACTIVITY
+     The sidebar stores the timeout configured in app.py. Any real
+     activity restarts the countdown. The server also checks the
+     timeout, so this still works if JavaScript is disabled.
+  ---------------------------------------------------------------- */
+  var sessionTimeout = document.getElementById("session-timeout");
+  if (sessionTimeout) {
+    var idleSeconds = parseInt(sessionTimeout.getAttribute("data-seconds"), 10);
+    var logoutUrl = sessionTimeout.getAttribute("data-logout-url") || "/logout";
+
+    if (idleSeconds > 0) {
+      var idleTimer = null;
+
+      var resetIdleTimer = function () {
+        window.clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(function () {
+          window.location.href = logoutUrl + "?timeout=1";
+        }, idleSeconds * 1000);
+      };
+
+      ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "click"].forEach(
+        function (eventName) {
+          document.addEventListener(eventName, resetIdleTimer, { passive: true });
+        }
+      );
+
+      resetIdleTimer();
+    }
+  }
 });

@@ -9,6 +9,7 @@ A simple, beginner-friendly web project to manage student records, subject marks
 ## Features
 
 - **Login page** — demo account, all pages protected
+- **Automatic logout** after 5 minutes without activity (configurable in `app.py`)
 - **Dashboard** — total students and department-wise progress bars
 - **Add / View / Edit / Delete** student records
 - **Search** by student name or register number
@@ -62,7 +63,7 @@ student-record-management/
 │   └── login.html          # Login page
 └── static/
     ├── style.css           # All styling, dark theme, print styles
-    └── script.js           # Theme toggle, toasts, modal, print/export helpers
+    └── script.js           # Theme, toasts, modal, print/export and auto-logout helpers
 ```
 
 ---
@@ -90,6 +91,8 @@ Password: admin123
 ```
 
 > **Why port 5001?** Port 5000 is often used by other local tools. This project runs on **5001** so it works without conflicts.
+
+> **Automatic logout:** the admin is signed out after **5 minutes without activity**, or when the browser is closed. Change `IDLE_TIMEOUT_MINUTES` near the top of `app.py` to use a different timeout.
 
 ### On a fresh computer
 
@@ -137,6 +140,7 @@ The database already contains four demo students:
 17. Use **Download CSV** on a request page and check the status and remark columns.
 18. Click the **Dark mode** button — refresh the page to confirm the theme is saved.
 19. Click **Logout (admin)** — you return to the login page, and direct URLs redirect back to login.
+20. Leave a page idle for 5 minutes — the admin is logged out automatically and the login page shows an inactivity message.
 
 ---
 

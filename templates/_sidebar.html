@@ -49,4 +49,10 @@
       <span class="theme-text" id="theme-text">Dark mode</span>
     </button>
   </div>
+
+  <!-- Used by script.js to log out automatically after inactivity. -->
+  <div id="session-timeout"
+       data-seconds="{{ idle_timeout_seconds }}"
+       data-logout-url="{{ url_for('logout') }}"
+       hidden></div>
 </aside>

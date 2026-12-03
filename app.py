@@ -14,6 +14,7 @@ import io
 import os
 import re
 import sqlite3
+import time
 from datetime import datetime
 from functools import wraps
 
@@ -25,10 +26,19 @@ app = Flask(__name__)
 # For a college demo a simple key is fine. Change it before real deployment.
 app.config["SECRET_KEY"] = "student-record-demo-secret-key"
 
+# The login cookie lasts only while the browser is open, so closing the
+# browser also logs the admin out.
+app.config["SESSION_PERMANENT"] = False
+
 # Simple demo login. For a real college system you would store users in a
 # database and hash passwords. This keeps the project beginner-friendly.
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = "admin123"
+
+# Automatically log the admin out after this many minutes without activity.
+# Change this value if you want a longer or shorter timeout for your demo.
+IDLE_TIMEOUT_MINUTES = 5
+IDLE_TIMEOUT_SECONDS = IDLE_TIMEOUT_MINUTES * 60
 
 # database.db is the student_records SQLite database for this project.
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -219,6 +229,34 @@ def init_db():
 
 
 init_db()
+
+
+@app.context_processor
+def inject_session_settings():
+    """Make the auto-logout settings available to templates."""
+    return {
+        "idle_timeout_seconds": IDLE_TIMEOUT_SECONDS,
+        "idle_timeout_minutes": IDLE_TIMEOUT_MINUTES,
+    }
+
+
+@app.before_request
+def enforce_idle_timeout():
+    """Log out an idle admin, even if JavaScript is disabled."""
+    if request.endpoint in ("login", "logout", "static"):
+        return None
+
+    if session.get("logged_in"):
+        now = time.time()
+        last_activity = session.get("last_activity")
+
+        if last_activity is not None and now - float(last_activity) > IDLE_TIMEOUT_SECONDS:
+            return redirect(url_for("logout", timeout=1))
+
+        # Every click or page request counts as activity.
+        session["last_activity"] = now
+
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -517,6 +555,7 @@ def login():
         if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
             session["logged_in"] = True
             session["user"] = username
+            session["last_activity"] = time.time()
             flash("Login successful. Welcome back!", "success")
 
             # Only allow local paths after login (prevents open redirects).
@@ -535,8 +574,18 @@ def login():
 @app.route("/logout")
 def logout():
     """Clear the session and return to the login page."""
+    timed_out = request.args.get("timeout") == "1"
     session.clear()
-    flash("You have been logged out.", "success")
+
+    if timed_out:
+        flash(
+            f"You were logged out automatically after {IDLE_TIMEOUT_MINUTES} "
+            "minutes of inactivity.",
+            "error",
+        )
+    else:
+        flash("You have been logged out.", "success")
+
     return redirect(url_for("login"))
 
 
